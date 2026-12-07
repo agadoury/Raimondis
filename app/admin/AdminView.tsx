@@ -77,7 +77,10 @@ export function AdminTable({ nominations, codeHolders }: TableProps) {
           <p className="mt-4 text-muted">{t.stats(nominations.length, totals.size, voters.length)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="/admin/export" download className="btn btn-primary">
+          <a href="/admin/show" className="btn btn-primary">
+            {t.presentShow}
+          </a>
+          <a href="/admin/export" download className="btn btn-ghost">
             {t.exportCsv}
           </a>
           <button type="button" onClick={() => router.refresh()} className="btn btn-ghost">
