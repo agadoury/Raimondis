@@ -8,6 +8,7 @@ import * as store from "@/lib/store";
 import { RATE_LIMIT_PER_HOUR, SIGN_IN_ATTEMPTS_PER_HOUR } from "@/lib/config";
 import { AWARD_MAX, REASON_MAX, findColleague, type OwnNomination } from "@/lib/shared";
 import type { ErrorCode } from "@/lib/i18n";
+import { cleanCategories, type Category } from "@/lib/show";
 
 type FormState = { error: true } | null;
 
@@ -103,6 +104,20 @@ export async function adminSetCode(voterId: string, code: string | null): Promis
   if (code !== null && !/^\d{4}$/.test(String(code))) return { ok: false };
   try {
     await store.setCode(voterId, code === null ? null : auth.hashCode(voterId, code));
+    return { ok: true };
+  } catch (e) {
+    console.error(e);
+    return { ok: false };
+  }
+}
+
+/** Saves the show's categories (or, with null, goes back to the suggestions). */
+export async function adminSaveShow(input: Category[] | null): Promise<{ ok: boolean }> {
+  if (!(await auth.isAdmin())) return { ok: false };
+  const categories = input === null ? null : cleanCategories(input);
+  if (input !== null && !categories) return { ok: false };
+  try {
+    await store.setShowCategories(categories);
     return { ok: true };
   } catch (e) {
     console.error(e);

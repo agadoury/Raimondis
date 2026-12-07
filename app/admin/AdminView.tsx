@@ -80,6 +80,9 @@ export function AdminTable({ nominations, codeHolders }: TableProps) {
           <a href="/admin/show" className="btn btn-primary">
             {t.presentShow}
           </a>
+          <a href="/admin/show/edit" className="btn btn-ghost">
+            {t.editShow}
+          </a>
           <a href="/admin/export" download className="btn btn-ghost">
             {t.exportCsv}
           </a>

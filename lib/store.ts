@@ -1,10 +1,12 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
 import type { Nomination } from "./shared";
+import type { Category } from "./show";
 
 // Keys
 const NOMINATIONS = "raimondis:nominations"; // hash: nomination id → Nomination (JSON)
 const CODES = "raimondis:codes"; // hash: colleague id → hashed 4-digit code
+const SHOW = "raimondis:show"; // hash: "categories" → Category[] (JSON)
 const counterKey = (kind: string, id: string) => `raimondis:limit:${kind}:${id}:${Math.floor(Date.now() / 3_600_000)}`;
 
 type Hash = Record<string, unknown>;
@@ -117,6 +119,21 @@ export async function listAllNominations(): Promise<Nomination[]> {
 /** One voter's own nominations: the only nominations a voter is ever sent. */
 export async function listNominationsBy(voterId: string) {
   return (await listAllNominations()).filter((n) => n.voterId === voterId);
+}
+
+// ---- The awards show -----------------------------------------------------------
+
+/** ADMIN ONLY. The saved categories, or null if they were never edited. */
+export async function getShowCategories(): Promise<Category[] | null> {
+  const v = await redis().hget(SHOW, "categories");
+  if (v == null) return null;
+  return (typeof v === "string" ? JSON.parse(v) : v) as Category[];
+}
+
+/** ADMIN ONLY. Pass null to go back to the suggested categories. */
+export async function setShowCategories(categories: Category[] | null) {
+  const r = redis();
+  await (categories ? r.hset(SHOW, { categories: JSON.stringify(categories) }) : r.hdel(SHOW, "categories"));
 }
 
 // ---- Rate limits ---------------------------------------------------------------

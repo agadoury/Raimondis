@@ -35,7 +35,7 @@ In Vercel, open **Storage → your database → Open in Upstash**, go to the **D
 
 When nominations close, present the winners from **Admin → Present the show** (`/admin/show`). It opens full screen in the browser: an animated intro, then one slide per category with its nominees. Click, or press → / Space, once for "And the Raimondi goes to…", and again for the winner. ← goes back, **F** toggles full screen. Like the results, it needs the admin password.
 
-The categories, nominees, one-liners and winners are in `lib/show.ts`. Nominees are colleague ids, so photos added to `public/photos` show up on the slides too.
+Edit the categories at **Admin → Edit the categories** (`/admin/show/edit`): rename them, add or remove nominees (up to 6), pick each winner, reorder, add or delete categories. Each person's real nominations are listed under their name for inspiration. Every change saves on its own in the database, and an open show picks it up as soon as you switch back to its tab. Until the first change, the show uses the suggested categories in `lib/show.ts`; **Reset to the suggested categories** goes back to them. Photos added to `public/photos` show up on the slides too.
 
 ## Adding photos (optional)
 

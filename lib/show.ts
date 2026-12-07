@@ -1,12 +1,15 @@
 // The awards-night show presented from /admin/show.
-// Placeholder categories and winners, drawn from the 2026 nominations: edit freely.
+// The categories are edited at /admin/show/edit and saved in Redis. The list below
+// is only the starting point (drawn from the 2026 nominations), used until the
+// first save and by "Reset to the suggestions".
 // Nominees are colleague ids from data/colleagues.json, so photos and names stay in sync.
+import { findColleague } from "./shared";
 
 export type Category = {
   name: string;
   tagline: string;
   nominees: { id: string; line: string }[];
-  /** Colleague id of the winner; must be one of the nominees. */
+  /** Colleague id of the winner; one of the nominees, or "" while undecided. */
   winner: string;
   /** One line read out with the winner. */
   why: string;
@@ -18,14 +21,13 @@ export const SHOW = {
   stats: [
     { value: "32", label: "colleagues on the ballot" },
     { value: "110", label: "nominations submitted" },
-    { value: "12", label: "categories tonight" },
   ],
   teaser: "You nominated each other for…",
   teaserLines: ["…your lunches.", "…your moustaches.", "…never being in the office.", "…your slides."],
   finale: { title: "Félicitations à tous", line: "Thank you for nominating, laughing and showing up. See you at the 5th edition." },
 };
 
-export const CATEGORIES: Category[] = [
+export const DEFAULT_CATEGORIES: Category[] = [
   {
     name: "The Moustache Policy Award",
     tagline: "For the most iconic trademark",
@@ -171,3 +173,34 @@ export const CATEGORIES: Category[] = [
     why: "Kept Omnivore in business, one lunch at a time",
   },
 ];
+
+export const LIMITS = { categories: 20, nominees: 6, name: 80, tagline: 120, line: 140, why: 200 };
+
+/**
+ * Checks and tidies categories sent from the editor. Returns null when the
+ * input can't be a show (wrong shape, unknown colleague, too many items).
+ */
+export function cleanCategories(input: unknown): Category[] | null {
+  if (!Array.isArray(input) || input.length > LIMITS.categories) return null;
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : null);
+  const out: Category[] = [];
+  for (const raw of input) {
+    if (!raw || typeof raw !== "object") return null;
+    const c = raw as Record<string, unknown>;
+    const name = text(c.name, LIMITS.name);
+    const tagline = text(c.tagline ?? "", LIMITS.tagline);
+    const why = text(c.why ?? "", LIMITS.why);
+    if (name === null || tagline === null || why === null || !Array.isArray(c.nominees)) return null;
+    if (c.nominees.length > LIMITS.nominees) return null;
+    const nominees: Category["nominees"] = [];
+    for (const n of c.nominees) {
+      const id = text((n as Record<string, unknown>)?.id, 80);
+      const line = text((n as Record<string, unknown>)?.line ?? "", LIMITS.line);
+      if (!id || line === null || !findColleague(id)) return null;
+      if (!nominees.some((x) => x.id === id)) nominees.push({ id, line });
+    }
+    const winner = typeof c.winner === "string" && nominees.some((n) => n.id === c.winner) ? c.winner : "";
+    out.push({ name, tagline, nominees, winner, why });
+  }
+  return out;
+}

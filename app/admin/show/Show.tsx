@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { findColleague } from "@/lib/shared";
-import { CATEGORIES, SHOW, type Category } from "@/lib/show";
+import { SHOW, type Category } from "@/lib/show";
 import { Avatar, Chevron, Confetti } from "../../ui";
 
 // Every slide is laid out on a fixed 1920×1080 stage, then scaled to fit the screen.
@@ -18,12 +19,12 @@ type Slide =
   | { kind: "category"; index: number }
   | { kind: "finale" };
 
-const SLIDES: Slide[] = [
+const slidesFor = (categories: Category[]): Slide[] => [
   { kind: "cover" },
   { kind: "stats" },
   { kind: "teaser" },
   { kind: "showtime" },
-  ...CATEGORIES.map((_, index) => ({ kind: "category" as const, index })),
+  ...categories.map((_, index) => ({ kind: "category" as const, index })),
   { kind: "finale" },
 ];
 
@@ -32,7 +33,9 @@ const stepsOf = (s: Slide) => (s.kind === "teaser" ? SHOW.teaserLines.length : s
 
 const nameOf = (id: string) => findColleague(id)?.name ?? id;
 
-export default function Show() {
+export default function Show({ categories }: { categories: Category[] }) {
+  const SLIDES = useMemo(() => slidesFor(categories), [categories]);
+  const router = useRouter();
   const [slide, setSlide] = useState(0);
   const [step, setStep] = useState(0);
   const [scale, setScale] = useState(0);
@@ -44,13 +47,24 @@ export default function Show() {
     return () => window.removeEventListener("resize", fit);
   }, []);
 
+  // Edits saved in the editor (another tab) show up as soon as you come back to this one.
+  useEffect(() => {
+    const refresh = () => document.visibilityState === "visible" && router.refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router]);
+
   const next = useCallback(() => {
     if (step < stepsOf(SLIDES[slide])) setStep(step + 1);
     else if (slide < SLIDES.length - 1) {
       setSlide(slide + 1);
       setStep(0);
     }
-  }, [slide, step]);
+  }, [slide, step, SLIDES]);
 
   const back = useCallback(() => {
     if (step > 0) setStep(step - 1);
@@ -58,7 +72,7 @@ export default function Show() {
       setSlide(slide - 1);
       setStep(stepsOf(SLIDES[slide - 1]));
     }
-  }, [slide, step]);
+  }, [slide, step, SLIDES]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -80,7 +94,8 @@ export default function Show() {
     return () => window.removeEventListener("keydown", onKey);
   }, [next, back]);
 
-  const current = SLIDES[slide];
+  // A category removed in the editor can leave us past the end.
+  const current = SLIDES[Math.min(slide, SLIDES.length - 1)];
 
   return (
     <div className="show fixed inset-0 z-[80] overflow-hidden bg-black text-white select-none" onClick={next}>
@@ -90,16 +105,21 @@ export default function Show() {
       >
         {/* key: a new slide remounts, so its entrance animations play again */}
         <div key={slide} className="absolute inset-0">
-          <SlideView slide={current} step={step} />
+          <SlideView slide={current} step={step} categories={categories} />
         </div>
       </div>
 
-      {current.kind === "category" && step === 2 && <Confetti key={`c${slide}`} big />}
+      {current.kind === "category" && step === 2 && categories[current.index]?.winner && <Confetti key={`c${slide}`} big />}
 
       <div className="show-chrome absolute right-6 bottom-5 left-6 flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
-        <Link href="/admin" className="eyebrow py-2 hover:text-white">
-          ← Admin
-        </Link>
+        <span className="flex gap-6">
+          <Link href="/admin" className="eyebrow py-2 hover:text-white">
+            ← Admin
+          </Link>
+          <Link href="/admin/show/edit" target="_blank" className="eyebrow py-2 hover:text-white">
+            Edit categories
+          </Link>
+        </span>
         <span className="eyebrow">
           {slide + 1} / {SLIDES.length} · ← → to move · F for full screen
         </span>
@@ -108,7 +128,7 @@ export default function Show() {
   );
 }
 
-function SlideView({ slide, step }: { slide: Slide; step: number }) {
+function SlideView({ slide, step, categories }: { slide: Slide; step: number; categories: Category[] }) {
   switch (slide.kind) {
     case "cover":
       return (
@@ -136,7 +156,7 @@ function SlideView({ slide, step }: { slide: Slide; step: number }) {
             You did the voting
           </h2>
           <div className="mt-32 grid grid-cols-3 gap-16">
-            {SHOW.stats.map((s, i) => (
+            {[...SHOW.stats, { value: String(categories.length), label: "categories tonight" }].map((s, i) => (
               <div key={s.label} className="show-in border-t-4 border-purple pt-10" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>
                 <p className="foil-text font-serif text-[220px] leading-none">{s.value}</p>
                 <p className="mt-6 text-[40px] text-muted">{s.label}</p>
@@ -171,13 +191,13 @@ function SlideView({ slide, step }: { slide: Slide; step: number }) {
         <div className="foil flex h-full flex-col items-center justify-center text-center">
           <p className="show-glow font-serif text-[200px] leading-none italic">Let the show begin</p>
           <p className="show-in mt-12 text-[40px] font-semibold tracking-[0.2em] uppercase" style={{ animationDelay: "0.8s" }}>
-            {CATEGORIES.length} categories · {CATEGORIES.length} winners
+            {categories.length} categories · {categories.length} winners
           </p>
         </div>
       );
 
     case "category":
-      return <CategorySlide category={CATEGORIES[slide.index]} number={slide.index + 1} step={step} />;
+      return <CategorySlide category={categories[slide.index]} number={slide.index + 1} total={categories.length} step={step} />;
 
     case "finale":
       return (
@@ -197,8 +217,8 @@ function SlideView({ slide, step }: { slide: Slide; step: number }) {
   }
 }
 
-function CategorySlide({ category, number, step }: { category: Category; number: number; step: number }) {
-  const total = CATEGORIES.length;
+function CategorySlide({ category, number, total, step }: { category: Category; number: number; total: number; step: number }) {
+  const many = category.nominees.length > 4;
   return (
     <Stage>
       <p className="show-eyebrow show-in">
@@ -211,12 +231,12 @@ function CategorySlide({ category, number, step }: { category: Category; number:
         {category.tagline}
       </p>
 
-      <div className="mt-24 grid grid-cols-4 gap-8">
+      <div className="mt-24 grid gap-8" style={{ gridTemplateColumns: `repeat(${Math.max(category.nominees.length, 1)}, minmax(0, 1fr))` }}>
         {category.nominees.map((n, i) => (
           <div key={n.id} className="show-in card border-t-4 border-t-purple p-10" style={{ animationDelay: `${0.4 + i * 0.2}s` }}>
             <Avatar person={{ id: n.id, name: nameOf(n.id) }} size="lg" />
-            <h3 className="mt-8 text-[44px] leading-[1.1] font-semibold">{nameOf(n.id)}</h3>
-            <p className="mt-5 text-[28px] leading-snug text-muted italic">{n.line}</p>
+            <h3 className={`mt-8 leading-[1.1] font-semibold ${many ? "text-[34px]" : "text-[44px]"}`}>{nameOf(n.id)}</h3>
+            {n.line && <p className="mt-5 text-[28px] leading-snug text-muted italic">{n.line}</p>}
           </div>
         ))}
       </div>
@@ -226,8 +246,8 @@ function CategorySlide({ category, number, step }: { category: Category; number:
         <div className="show-light absolute inset-0" />
         <p className="absolute top-[358px] w-full text-center font-serif text-[64px] text-muted italic">And the Raimondi goes to…</p>
         <div className={`show-winner absolute top-[508px] flex w-full flex-col items-center text-center ${step >= 2 ? "is-on" : ""}`}>
-          <p className="foil-text font-serif text-[150px] leading-[1.05] italic hero-title">{nameOf(category.winner)}</p>
-          <p className="mt-10 w-[1400px] text-[40px] text-white/90">{category.why}</p>
+          <p className="foil-text font-serif text-[150px] leading-[1.05] italic hero-title">{category.winner ? nameOf(category.winner) : "To be announced"}</p>
+          {category.why && <p className="mt-10 w-[1400px] text-[40px] text-white/90">{category.why}</p>}
           <p className="show-eyebrow mt-14">{category.name}</p>
         </div>
       </div>
