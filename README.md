@@ -31,6 +31,12 @@ In Vercel, open **Storage → your database → Open in Upstash**, go to the **D
 - **The deadline is shown, not enforced.** The site keeps accepting nominations after the date in the header.
 - **Anyone with the link can open the site** and see the list of names. The 4-digit code protects each person's nominations, not the site itself, so share the link with the team only.
 
+## The awards show
+
+When nominations close, present the winners from **Admin → Present the show** (`/admin/show`). It opens full screen in the browser: an animated intro, then one slide per category with its nominees. Click, or press → / Space, once for "And the Raimondi goes to…", and again for the winner. ← goes back, **F** toggles full screen. Like the results, it needs the admin password.
+
+The categories, nominees, one-liners and winners are in `lib/show.ts`. Nominees are colleague ids, so photos added to `public/photos` show up on the slides too.
+
 ## Adding photos (optional)
 
 Cards show each person's initials by default. To show a photo instead:
