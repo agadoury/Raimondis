@@ -5,6 +5,7 @@ import type { Nomination } from "./shared";
 // Keys
 const NOMINATIONS = "raimondis:nominations"; // hash: nomination id → Nomination (JSON)
 const CODES = "raimondis:codes"; // hash: colleague id → hashed 4-digit code
+const MODE = "raimondis:mode"; // string: "nominate" (default) or "reveal"
 const counterKey = (kind: string, id: string) => `raimondis:limit:${kind}:${id}:${Math.floor(Date.now() / 3_600_000)}`;
 
 type Hash = Record<string, unknown>;
@@ -18,6 +19,8 @@ type Client = {
   incr(key: string): Promise<number>;
   expire(key: string, seconds: number): Promise<unknown>;
   del(key: string): Promise<unknown>;
+  get(key: string): Promise<unknown>;
+  set(key: string, value: string): Promise<unknown>;
 };
 
 /** In-memory stand-in so `npm run dev` works without Redis. Never used on Vercel. */
@@ -35,6 +38,8 @@ function memoryClient(): Client {
     async incr(k) { const v = h("__counters"); v[k] = ((v[k] as number) ?? 0) + 1; return v[k] as number; },
     async expire() {},
     async del(k) { delete h("__counters")[k]; },
+    async get(k) { return h("__strings")[k] ?? null; },
+    async set(k, v) { h("__strings")[k] = v; },
   };
 }
 
@@ -80,6 +85,26 @@ export async function saveOrCheckCode(voterId: string, hashedCode: string) {
   return String(await r.hget(CODES, voterId)) === hashedCode;
 }
 
+// ---- Site mode -------------------------------------------------------------------
+
+export type Mode = "nominate" | "reveal";
+
+/** "nominate": people nominate colleagues. "reveal": nominating is closed and people see the nominations they received. */
+export async function getMode(): Promise<Mode> {
+  if (!isConfigured()) return "nominate";
+  try {
+    return (await redis().get(MODE)) === "reveal" ? "reveal" : "nominate";
+  } catch (e) {
+    console.error(e);
+    return "nominate";
+  }
+}
+
+/** ADMIN ONLY. */
+export async function setMode(mode: Mode) {
+  await redis().set(MODE, mode);
+}
+
 /** ADMIN ONLY. Replaces the person's code (pass null to clear it, so they can choose a new one). */
 export async function setCode(voterId: string, hashedCode: string | null) {
   const r = redis();
@@ -117,6 +142,11 @@ export async function listAllNominations(): Promise<Nomination[]> {
 /** One voter's own nominations: the only nominations a voter is ever sent. */
 export async function listNominationsBy(voterId: string) {
   return (await listAllNominations()).filter((n) => n.voterId === voterId);
+}
+
+/** The nominations one person received. Only ever sent to that person (in reveal mode) or the admin. */
+export async function listNominationsFor(nomineeId: string) {
+  return (await listAllNominations()).filter((n) => n.nomineeId === nomineeId);
 }
 
 // ---- Rate limits ---------------------------------------------------------------

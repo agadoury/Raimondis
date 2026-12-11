@@ -3,6 +3,7 @@
 // Every write goes through here and is validated on the server.
 // No action returns other people's nominations: voters only ever get back their own.
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import * as auth from "@/lib/auth";
 import * as store from "@/lib/store";
 import { RATE_LIMIT_PER_HOUR, SIGN_IN_ATTEMPTS_PER_HOUR } from "@/lib/config";
@@ -41,6 +42,7 @@ export async function submitNomination(input: {
 }): Promise<SubmitResult> {
   const voter = await auth.getVoter();
   if (!voter) return { ok: false, error: "noSession" };
+  if ((await store.getMode()) !== "nominate") return { ok: false, error: "closed" };
 
   const nominee = findColleague(String(input?.nomineeId ?? ""));
   const awardName = String(input?.awardName ?? "").trim();
@@ -75,6 +77,7 @@ export async function deleteOwnNomination(id: string): Promise<{ ok: boolean }> 
   const voter = await auth.getVoter();
   if (!voter || typeof id !== "string") return { ok: false };
   try {
+    if ((await store.getMode()) !== "nominate") return { ok: false };
     return { ok: await store.deleteNomination(id, voter.id) };
   } catch (e) {
     console.error(e);
@@ -92,6 +95,19 @@ export async function adminLogin(_prev: FormState, form: FormData): Promise<Form
 
 export async function adminLogout() {
   await auth.setAdmin(false);
+}
+
+/** Switch the whole site between nominating and showing people the nominations they received. */
+export async function adminSetMode(mode: store.Mode): Promise<{ ok: boolean }> {
+  if (!(await auth.isAdmin()) || (mode !== "nominate" && mode !== "reveal")) return { ok: false };
+  try {
+    await store.setMode(mode);
+  } catch (e) {
+    console.error(e);
+    return { ok: false };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 /**

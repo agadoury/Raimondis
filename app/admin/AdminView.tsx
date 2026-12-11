@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { COLLEAGUES, findColleague, matches, type Nomination } from "@/lib/shared";
-import { adminLogin, adminLogout, adminSetCode } from "../actions";
+import { adminLogin, adminLogout, adminSetCode, adminSetMode } from "../actions";
 import { useLang } from "../lang";
 import { Avatar } from "../ui";
 
@@ -34,9 +34,10 @@ type TableProps = {
   nominations: Nomination[];
   /** Ids of the colleagues who have created their 4-digit code. */
   codeHolders: string[];
+  mode: "nominate" | "reveal";
 };
 
-export function AdminTable({ nominations, codeHolders }: TableProps) {
+export function AdminTable({ nominations, codeHolders, mode }: TableProps) {
   const { t, lang } = useLang();
   const router = useRouter();
   const [nominee, setNominee] = useState("");
@@ -93,6 +94,8 @@ export function AdminTable({ nominations, codeHolders }: TableProps) {
           </form>
         </div>
       </div>
+
+      <ModeSwitch mode={mode} />
 
       <div className="mt-10 grid gap-4 border-t border-line pt-6 sm:grid-cols-3">
         <label className="eyebrow">
@@ -183,6 +186,56 @@ export function AdminTable({ nominations, codeHolders }: TableProps) {
 
       <Codes holders={codeHolders} />
     </div>
+  );
+}
+
+/** Switch the site between nominating and showing each person the nominations they received. */
+function ModeSwitch({ mode }: { mode: "nominate" | "reveal" }) {
+  const { t } = useLang();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [message, setMessage] = useState("");
+
+  function choose(next: "nominate" | "reveal") {
+    if (next === mode) return;
+    setMessage("");
+    startTransition(async () => {
+      const { ok } = await adminSetMode(next).catch(() => ({ ok: false }));
+      setMessage(ok ? t.modeSaved : t.errors.generic);
+      if (ok) router.refresh();
+    });
+  }
+
+  const options = [
+    { value: "nominate", label: t.modeNominate },
+    { value: "reveal", label: t.modeReveal },
+  ] as const;
+
+  return (
+    <section className="card mt-8 p-5 sm:p-6" aria-labelledby="mode-title">
+      <h3 id="mode-title" className="eyebrow">
+        {t.modeTitle}
+      </h3>
+      <div role="radiogroup" aria-labelledby="mode-title" className="mt-3 flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={mode === o.value}
+            disabled={pending}
+            onClick={() => choose(o.value)}
+            className={`btn ${mode === o.value ? "btn-primary" : "btn-ghost"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-muted">{mode === "reveal" ? t.modeHintReveal : t.modeHintNominate}</p>
+      <p role="status" className="mt-2 text-sm text-gold empty:hidden">
+        {message}
+      </p>
+    </section>
   );
 }
 
