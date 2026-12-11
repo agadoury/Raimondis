@@ -6,7 +6,7 @@ import { useLang } from "./lang";
 import { Chevron } from "./ui";
 
 /** Slim masthead: wordmark, deadline, language switch. */
-export default function Header() {
+export default function Header({ mode = "nominate" }: { mode?: "nominate" | "reveal" }) {
   const { lang, t, setLang } = useLang();
   const other = lang === "en" ? "fr" : "en";
 
@@ -18,7 +18,9 @@ export default function Header() {
           <span className="font-serif text-xl leading-none">Les Raimondis</span>
         </Link>
         <div className="flex items-center gap-6">
-          <span className="eyebrow hidden md:inline">{t.deadline(formatDeadline(lang))}</span>
+          <span className="eyebrow hidden md:inline">
+            {mode === "reveal" ? t.reveal.closed : t.deadline(formatDeadline(lang))}
+          </span>
           <button
             type="button"
             onClick={() => setLang(other)}

@@ -16,6 +16,9 @@ export type Nomination = {
 /** What a voter gets back about their own nominations (never anyone else's). */
 export type OwnNomination = Omit<Nomination, "voterId" | "voterName">;
 
+/** What a nominee is shown about a nomination they received (reveal mode only). */
+export type ReceivedNomination = Pick<Nomination, "id" | "awardName" | "reason" | "voterId" | "voterName" | "createdAt">;
+
 export const AWARD_MAX = 80;
 export const REASON_MAX = 500;
 

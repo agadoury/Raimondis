@@ -57,3 +57,11 @@ Run through this once on the live site before sharing the link. It takes about t
 
 - [ ] Delete the test data (see "Clear your test data" in the README).
 - [ ] The deadline on the landing page is the right date.
+
+## Showing people their nominations
+
+- [ ] In the admin page, under **Site mode**, click **Show people their nominations**. The header now reads "Nominations are closed" and the intro no longer opens.
+- [ ] Sign in as someone who received nominations: the page lists each award, who gave it and why, and nothing they gave to others or anyone else received.
+- [ ] Sign in with a name that never created a code: it's refused with "Ask the organizer". Setting a code under **Login codes** lets them in.
+- [ ] A board left open from before the switch can't save a nomination ("Nominations are closed").
+- [ ] Click **Nominations open** to switch back: the nomination board returns with everything as it was.

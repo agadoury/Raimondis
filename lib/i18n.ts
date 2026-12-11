@@ -120,6 +120,8 @@ const en = {
     rateLimited: "Whoa, that's a lot of awards! Take a breather and try again in a bit.",
     deleteFailed: "Couldn't delete this one. Please try again.",
     notConfigured: "The site's database isn't connected yet. Organizer: add Upstash for Redis in Vercel (Storage tab), then redeploy.",
+    noCode: "There's no code for this name yet. Ask the organizer to give you one.",
+    closed: "Nominations are closed.",
     generic: "Something went wrong. Please try again.",
   },
 
@@ -158,6 +160,27 @@ const en = {
   codeSaved: (name: string, code: string) => `${name} can now sign in with ${code}.`,
   codeCleared: (name: string) => `Code cleared for ${name}. They can choose a new one.`,
   csvHeaders: ["Nominee", "Award name", "Reason", "Voter", "Timestamp"],
+
+  // Reveal mode: nominating is closed and people see the nominations they received
+  reveal: {
+    closed: "Nominations are closed",
+    tagline: "The votes are in. See what your colleagues said about you.",
+    whoHint: "Pick your name to see who nominated you.",
+    codeHint: "Enter the code you chose when you nominated. Forgot it, or never made one? Ask the organizer for a code.",
+    start: "See my nominations",
+    eyebrow: "Your nominations",
+    title: (n: number) => (n === 0 ? "No nominations this time" : n === 1 ? "You were nominated once" : `You were nominated ${n} times`),
+    intro: "Here's who put you forward, for which award, and why. Only you and the organizer can see this page.",
+    empty: "Nobody put your name forward this year. There's always next year!",
+    from: (name: string) => `from ${name}`,
+  },
+  // Admin: site mode switch
+  modeTitle: "Site mode",
+  modeNominate: "Nominations open",
+  modeReveal: "Show people their nominations",
+  modeHintNominate: "People can nominate colleagues.",
+  modeHintReveal: "Nominating is closed. Each signed-in person sees only the nominations they received: who, which award and why.",
+  modeSaved: "Saved. The site has switched.",
 };
 
 // (\u00a0 is a non-breaking space, so French punctuation never wraps onto its own line.)
@@ -253,6 +276,8 @@ const fr: typeof en = {
     rateLimited: "Wow, ça fait beaucoup de prix! Prends une pause et réessaie dans un moment.",
     deleteFailed: "Impossible de supprimer celle-ci. Réessaie.",
     notConfigured: "La base de données du site n'est pas encore connectée. Organisateur\u00a0: ajoute Upstash for Redis dans Vercel (onglet Storage), puis redéploie.",
+    noCode: "Il n'y a pas encore de code pour ce nom. Demande-en un à l'organisateur.",
+    closed: "Les mises en nomination sont terminées.",
     generic: "Une erreur est survenue. Réessaie.",
   },
 
@@ -290,6 +315,25 @@ const fr: typeof en = {
   codeSaved: (name, code) => `${name} peut maintenant se connecter avec le ${code}.`,
   codeCleared: (name) => `Code effacé pour ${name}. La personne pourra en choisir un nouveau.`,
   csvHeaders: ["Personne en nomination", "Nom du prix", "Raison", "Votant", "Horodatage"],
+
+  reveal: {
+    closed: "Les mises en nomination sont terminées",
+    tagline: "Les votes sont rentrés. Découvre ce que tes collègues ont dit de toi.",
+    whoHint: "Choisis ton nom pour voir qui t'a mis en nomination.",
+    codeHint: "Entre le code choisi quand tu as voté. Oublié, ou jamais créé? Demande un code à l'organisateur.",
+    start: "Voir mes nominations",
+    eyebrow: "Tes nominations",
+    title: (n) => (n === 0 ? "Aucune nomination cette fois" : n === 1 ? "Tu as été mis en nomination une fois" : `Tu as été mis en nomination ${n} fois`),
+    intro: "Voici qui t'a mis en nomination, pour quel prix et pourquoi. Seuls toi et l'organisateur voient cette page.",
+    empty: "Personne n'a soumis ton nom cette année. Il y a toujours l'an prochain!",
+    from: (name) => `de ${name}`,
+  },
+  modeTitle: "Mode du site",
+  modeNominate: "Mises en nomination ouvertes",
+  modeReveal: "Montrer leurs nominations",
+  modeHintNominate: "Les gens peuvent mettre leurs collègues en nomination.",
+  modeHintReveal: "Les votes sont fermés. Chaque personne connectée voit seulement les nominations reçues\u00a0: qui, quel prix et pourquoi.",
+  modeSaved: "Enregistré. Le site a changé de mode.",
 };
 
 export const dict = { en, fr };
