@@ -120,7 +120,6 @@ const en = {
     rateLimited: "Whoa, that's a lot of awards! Take a breather and try again in a bit.",
     deleteFailed: "Couldn't delete this one. Please try again.",
     notConfigured: "The site's database isn't connected yet. Organizer: add Upstash for Redis in Vercel (Storage tab), then redeploy.",
-    noCode: "There's no code for this name yet. Ask the organizer to give you one.",
     closed: "Nominations are closed.",
     generic: "Something went wrong. Please try again.",
   },
@@ -163,11 +162,6 @@ const en = {
 
   // Reveal mode: nominating is closed and people see the nominations they received
   reveal: {
-    closed: "Nominations are closed",
-    tagline: "The votes are in. See what your colleagues said about you.",
-    whoHint: "Pick your name to see who nominated you.",
-    codeHint: "Enter the code you chose when you nominated. Forgot it, or never made one? Ask the organizer for a code.",
-    start: "See my nominations",
     eyebrow: "Your nominations",
     title: (n: number) => (n === 0 ? "No nominations this time" : n === 1 ? "You were nominated once" : `You were nominated ${n} times`),
     intro: "Here's who put you forward, for which award, and why. Only you and the organizer can see this page.",
@@ -276,7 +270,6 @@ const fr: typeof en = {
     rateLimited: "Wow, ça fait beaucoup de prix! Prends une pause et réessaie dans un moment.",
     deleteFailed: "Impossible de supprimer celle-ci. Réessaie.",
     notConfigured: "La base de données du site n'est pas encore connectée. Organisateur\u00a0: ajoute Upstash for Redis dans Vercel (onglet Storage), puis redéploie.",
-    noCode: "Il n'y a pas encore de code pour ce nom. Demande-en un à l'organisateur.",
     closed: "Les mises en nomination sont terminées.",
     generic: "Une erreur est survenue. Réessaie.",
   },
@@ -317,11 +310,6 @@ const fr: typeof en = {
   csvHeaders: ["Personne en nomination", "Nom du prix", "Raison", "Votant", "Horodatage"],
 
   reveal: {
-    closed: "Les mises en nomination sont terminées",
-    tagline: "Les votes sont rentrés. Découvre ce que tes collègues ont dit de toi.",
-    whoHint: "Choisis ton nom pour voir qui t'a mis en nomination.",
-    codeHint: "Entre le code choisi quand tu as voté. Oublié, ou jamais créé? Demande un code à l'organisateur.",
-    start: "Voir mes nominations",
     eyebrow: "Tes nominations",
     title: (n) => (n === 0 ? "Aucune nomination cette fois" : n === 1 ? "Tu as été mis en nomination une fois" : `Tu as été mis en nomination ${n} fois`),
     intro: "Voici qui t'a mis en nomination, pour quel prix et pourquoi. Seuls toi et l'organisateur voient cette page.",

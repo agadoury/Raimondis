@@ -20,12 +20,7 @@ export async function signIn(voterId: string, code: string): Promise<{ error: Er
   if (!store.isConfigured()) return { error: "notConfigured" };
   try {
     if (await store.overLimit("signin", voter.id, SIGN_IN_ATTEMPTS_PER_HOUR)) return { error: "tooManyAttempts" };
-    // Once nominations are revealed, nobody can claim a name that has no code yet:
-    // otherwise a colleague could sign in as someone who never visited and read their nominations.
-    const allowNew = (await store.getMode()) === "nominate";
-    const result = await store.saveOrCheckCode(voter.id, auth.hashCode(voter.id, code), allowNew);
-    if (result === "noCode") return { error: "noCode" };
-    if (!result) return { error: "wrongCode" };
+    if (!(await store.saveOrCheckCode(voter.id, auth.hashCode(voter.id, code)))) return { error: "wrongCode" };
   } catch (e) {
     console.error(e);
     return { error: "generic" };

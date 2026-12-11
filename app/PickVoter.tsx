@@ -9,9 +9,8 @@ import { useLang } from "./lang";
 import { Avatar, Chevron } from "./ui";
 
 /** Landing page: what this is, "Who are you?", then a 4-digit code so we can remember you. */
-export default function PickVoter({ mode = "nominate" }: { mode?: "nominate" | "reveal" }) {
+export default function PickVoter() {
   const { t, lang } = useLang();
-  const reveal = mode === "reveal";
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Colleague | null>(null);
   const [code, setCode] = useState("");
@@ -28,21 +27,18 @@ export default function PickVoter({ mode = "nominate" }: { mode?: "nominate" | "
     setError(null);
     startTransition(async () => {
       const result = await signIn(picked.id, code).catch(() => ({ error: "generic" as const }));
-      if (result?.error) setError(result.error); // on success the page re-renders as the board (or the reveal)
+      if (result?.error) setError(result.error); // on success the page re-renders as the board
     });
   }
 
   return (
     <>
       {/* Plays by itself on a first visit; "Watch the intro" replays it. Its last button jumps to the name search. */}
-      {/* The intro explains how to nominate, so it's left out once nominations are closed. */}
-      {!reveal && (
-        <Intro
-          replay={replayIntro}
-          onClose={() => setReplayIntro(false)}
-          onStart={() => setTimeout(() => search.current?.focus(), 50)}
-        />
-      )}
+      <Intro
+        replay={replayIntro}
+        onClose={() => setReplayIntro(false)}
+        onStart={() => setTimeout(() => search.current?.focus(), 50)}
+      />
 
       {/* Hero: title, tagline (desktop only) and deadline. Kept short so "Who are you?" follows at once. */}
       <section className="hero relative overflow-hidden border-b border-line">
@@ -54,28 +50,22 @@ export default function PickVoter({ mode = "nominate" }: { mode?: "nominate" | "
               <i>Les</i> Raimondis
             </span>
           </h1>
-          <p className="relative mt-4 hidden text-xl text-white/85 sm:block">{reveal ? t.reveal.tagline : t.tagline}</p>
-          {reveal ? (
-            <p className="eyebrow relative mt-4 sm:mt-5">
-              <span className="foil-text">{t.reveal.closed}</span>
-            </p>
-          ) : (
-            <p className="eyebrow relative mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 sm:mt-5">
-              <span className="foil-text">
-                {t.deadlineLabel} — {deadline}
-              </span>
-              <button
-                type="button"
-                onClick={() => setReplayIntro(true)}
-                className="eyebrow flex cursor-pointer items-center gap-2 text-white underline decoration-purple decoration-1 underline-offset-4 hover:text-purple-pale"
-              >
-                <svg viewBox="0 0 12 12" aria-hidden="true" className="size-2.5 text-purple">
-                  <path d="M2 1v10l9-5z" fill="currentColor" />
-                </svg>
-                {t.tour.watch}
-              </button>
-            </p>
-          )}
+          <p className="relative mt-4 hidden text-xl text-white/85 sm:block">{t.tagline}</p>
+          <p className="eyebrow relative mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 sm:mt-5">
+            <span className="foil-text">
+              {t.deadlineLabel} — {deadline}
+            </span>
+            <button
+              type="button"
+              onClick={() => setReplayIntro(true)}
+              className="eyebrow flex cursor-pointer items-center gap-2 text-white underline decoration-purple decoration-1 underline-offset-4 hover:text-purple-pale"
+            >
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="size-2.5 text-purple">
+                <path d="M2 1v10l9-5z" fill="currentColor" />
+              </svg>
+              {t.tour.watch}
+            </button>
+          </p>
         </div>
       </section>
 
@@ -90,7 +80,7 @@ export default function PickVoter({ mode = "nominate" }: { mode?: "nominate" | "
                   {t.step(1)} — {t.startHere}
                 </p>
                 <h2 className="mt-2 font-serif text-5xl leading-none sm:text-6xl">{t.whoTitle}</h2>
-                <p className="mt-3 text-muted">{reveal ? t.reveal.whoHint : t.whoHint}</p>
+                <p className="mt-3 text-muted">{t.whoHint}</p>
               </div>
               {/* Enter picks the first match */}
               <form
@@ -150,7 +140,7 @@ export default function PickVoter({ mode = "nominate" }: { mode?: "nominate" | "
 
             <h2 className="mt-7 font-serif text-3xl leading-tight sm:text-4xl">{t.codeTitle(picked.name)}</h2>
             <p id="code-hint" className="mt-3 text-muted">
-              {reveal ? t.reveal.codeHint : t.codeHint}
+              {t.codeHint}
             </p>
             <input
               autoFocus
@@ -173,7 +163,7 @@ export default function PickVoter({ mode = "nominate" }: { mode?: "nominate" | "
             )}
             <div>
               <button type="submit" disabled={pending} className="btn btn-primary mt-7 w-full sm:w-auto">
-                {reveal ? t.reveal.start : t.start}
+                {t.start}
                 <Chevron className="nudge size-3" />
               </button>
             </div>

@@ -10,7 +10,7 @@ import Received from "./Received";
 // - reveal (switched on in /admin): the nominations the signed-in person received, and nobody else's.
 export default async function Home() {
   const [voter, mode] = await Promise.all([getVoter(), getMode()]);
-  if (!voter) return <PickVoter mode={mode} />;
+  if (!voter) return <PickVoter />;
 
   if (mode === "reveal") {
     const received: ReceivedNomination[] = (await listNominationsFor(voter.id)).map(

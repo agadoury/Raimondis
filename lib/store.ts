@@ -78,16 +78,11 @@ const parse = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v) as Nom
 
 // ---- 4-digit codes -------------------------------------------------------------
 
-/**
- * First visit: saves the code (only when allowNew). Later visits: checks it.
- * "noCode" when there is no code yet and new ones aren't allowed.
- */
-export async function saveOrCheckCode(voterId: string, hashedCode: string, allowNew = true): Promise<boolean | "noCode"> {
+/** First visit: saves the code. Later visits: checks it. Returns false when it doesn't match. */
+export async function saveOrCheckCode(voterId: string, hashedCode: string) {
   const r = redis();
-  if (allowNew && (await r.hsetnx(CODES, voterId, hashedCode))) return true;
-  const saved = await r.hget(CODES, voterId);
-  if (saved == null) return "noCode";
-  return String(saved) === hashedCode;
+  if (await r.hsetnx(CODES, voterId, hashedCode)) return true;
+  return String(await r.hget(CODES, voterId)) === hashedCode;
 }
 
 // ---- Site mode -------------------------------------------------------------------
